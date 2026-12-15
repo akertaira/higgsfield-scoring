@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Скоринг заявок Growth</title>
+<meta name="claude:search" content="Макет скоринг-формы для отбора кандидатов в growth-команду. Слева анкета заявки, справа очередь заявок с кольцом баллов, фильтрами и подробной разбивкой по трём критериям: самостоятельный запуск, результат в цифрах, английский. Тёмный интерфейс с лаймовым акцентом, похож на современную ATS-воронку.">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f1,#0b0c0a);--panel:light-dark(#fff,#141612);--soft:light-dark(#eceee7,#1c1f19);--ink:light-dark(#111310,#f2f4ee);--mut:light-dark(#6b7066,#8d9387);--line:light-dark(#e2e4dc,#262a22);--acc:#c8f31d;--accink:#111310;--warn:light-dark(#e8e9e2,#2a2d25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;letter-spacing:-.02em;line-height:1.08}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.wrap{max-width:1240px;margin:auto;padding:0 20px}
+.hero{padding:34px 0 22px;display:flex;flex-wrap:wrap;gap:20px;align-items:end;justify-content:space-between}
+.hero h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+.hero h1 em{font-style:normal;background:var(--acc);color:var(--accink);padding:0 .18em;border-radius:.2em}
+.hero p{margin:10px 0 0;color:var(--mut);max-width:560px}
+.kpis{display:flex;gap:10px;flex-wrap:wrap}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 18px;min-width:118px}
+.kpi b{display:block;font-size:30px;font-weight:800;letter-spacing:-.03em}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi.hi{background:var(--acc);border-color:var(--acc);color:var(--accink)}.kpi.hi span{color:#3a4210}
+</style>
+<div class="wrap"><section class="hero"><div><h1>Скоринг <em>заявок</em></h1><p>Заявка из сторис сразу получает баллы. Рекрутер начинает с самых сильных и тратит на разбор минуты.</p></div>
+<div class="kpis"><div class="kpi"><b id="n"></b><span>заявок</span></div><div class="kpi hi"><b id="ok"></b><span>на звонок</span></div><div class="kpi"><b id="t"></b><span>мин на разбор</span></div></div></section></div>
+<style>
+main{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:22px;padding-bottom:40px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+form{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:22px;display:grid;gap:14px;align-self:start;position:sticky;top:16px}
+@media(max-width:860px){form{position:static}}
+form h2{font-size:22px;font-weight:800}
+label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mut)}
+input,textarea{background:var(--soft);border:1px solid transparent;border-radius:14px;padding:12px 14px;min-height:48px;transition:border-color .2s,background .2s}
+input:focus,textarea:focus{border-color:var(--acc);background:var(--panel);outline:none}
+textarea{min-height:84px;resize:vertical}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--soft);padding:4px;border-radius:14px}
+.seg button{border:0;background:none;border-radius:10px;min-height:40px;font-size:14px;font-weight:600;color:var(--mut);cursor:pointer;transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0002}
+.go{background:var(--acc);color:var(--accink);border:0;border-radius:14px;min-height:52px;font-weight:800;font-size:16px;cursor:pointer;transition:transform .15s,filter .15s}
+.go:hover{filter:brightness(1.05)}.go:active{transform:scale(.98)}
+.hint{font-size:13px;color:var(--mut);margin:0;display:flex;gap:8px;align-items:center}
+.hint i{width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none}
+</style>
+<main class="wrap">
+<form id="f">
+<h2>Новая заявка</h2>
+<label>Имя<input id="name" required placeholder="Айгерим"></label>
+<label>Что вы запускали сами?<textarea id="launch" placeholder="Instagram-магазин, канал, стартап…"></textarea></label>
+<label>Результат в цифрах<input id="result" placeholder="0 → 12 000 подписчиков за 8 месяцев"></label>
+<label>Английский<div class="seg" id="eng"><button type="button" data-v="0">&lt;B1</button><button type="button" data-v="1">B1</button><button type="button" data-v="2" aria-pressed="true">B2</button><button type="button" data-v="3">C1+</button></div></label>
+<label>Ссылка на работу или профиль<input id="link" placeholder="instagram.com/…"></label>
+<button class="go">Оценить заявку</button>
+<p class="hint"><i></i>Порог звонка: 6 из 9 баллов</p>
+</form>
+<section>
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px}
+.tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);padding:4px;border-radius:14px}
+.tabs button{border:0;background:none;border-radius:10px;padding:0 14px;min-height:40px;font-weight:600;font-size:14px;color:var(--mut);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.note{font-size:13px;color:var(--mut)}
+.c{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:12px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;animation:in .35s ease both;transition:border-color .2s,transform .2s}
+.c:hover{border-color:var(--mut);transform:translateY(-1px)}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.ring{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--col) calc(var(--p)*1%),var(--soft) 0)}
+.ring b{width:50px;height:50px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:20px;font-weight:800}
+.c h3{font-size:18px;font-weight:800;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;letter-spacing:0}
+.pill.y{background:var(--acc);color:var(--accink)}.pill.n{background:var(--warn);color:var(--mut)}
+.c p{margin:4px 0 0;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.crit{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
+.crit div{font-size:12px;color:var(--mut);display:grid;gap:4px;min-width:92px}
+.dots{display:flex;gap:3px}.dots i{width:22px;height:6px;border-radius:3px;background:var(--soft)}.dots i.on{background:var(--ink)}
+.del{border:0;background:var(--soft);border-radius:12px;width:44px;height:44px;cursor:pointer;color:var(--mut);font-size:18px}
+.del:hover{color:var(--ink)}
+.empty{text-align:center;padding:40px;color:var(--mut);border:1px dashed var(--line);border-radius:22px}
+@media(max-width:520px){.c{grid-template-columns:auto minmax(0,1fr)}.del{grid-column:2;justify-self:end}}
+</style>
+<div class="bar"><div class="tabs" id="tabs"><button data-f="all" aria-pressed="true">Все</button><button data-f="yes">На звонок</button><button data-f="no">Резерв</button></div><span class="note">Примеры заявок вымышленные</span></div>
+<div id="list"></div>
+</section>
+</main>
+<script>
+{
+const KEYS=['запуст','основ','созда','вел','вёл','магазин','канал','проект','бизнес','стартап','бренд','с нуля'];
+const sample=[
+{name:'Айгерим',launch:'Instagram-магазин украшений, вела сама с нуля',result:'0 → 12 000 подписчиков, 300 заказов в месяц',eng:2,link:'instagram.com/…'},
+{name:'Данияр',launch:'Telegram-канал про ИИ-видео',result:'8 400 подписчиков за полгода, 2 коллаборации с брендами',eng:3,link:'t.me/…'},
+{name:'Мария',launch:'Работала SMM-специалистом в агентстве',result:'',eng:2,link:''},
+{name:'Тимур',launch:'Запустил стартап доставки в Шымкенте',result:'выручка 4 млн тенге в месяц',eng:1,link:''},
+{name:'Алина',launch:'',result:'',eng:0,link:''}];
+let rows=sample.slice(),filt='all',eng=2;
+try{const s=localStorage.getItem('gr_rows');if(s)rows=JSON.parse(s)}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+function score(r){
+ const l=(r.launch||'').toLowerCase();
+ let a=l.trim()?1:0;if(KEYS.some(k=>l.includes(k)))a+=1;if(l.length>40)a+=1;
+ const nums=((r.result||'').match(/\d[\d\s]*/g)||[]).length;
+ const b=Math.min(3,nums+(nums&&/→|за|в месяц|рост|%/.test(r.result)?1:0));
+ const e=+r.eng||0;return{a,b,e,t:a+b+e};
+}
+const dots=v=>'<span class="dots">'+[0,1,2].map(i=>`<i class="${i<v?'on':''}"></i>`).join('')+'</span>';
+function draw(){
+ const s=rows.map((r,i)=>({...r,i,s:score(r)})).sort((x,y)=>y.s.t-x.s.t);
+ const ok=s.filter(r=>r.s.t>=6).length;
+ $('n').textContent=rows.length;$('ok').textContent=ok;$('t').textContent=Math.max(1,Math.round(rows.length*.5+ok*2));
+ const v=s.filter(r=>filt==='all'||(filt==='yes')===(r.s.t>=6));
+ $('list').innerHTML=v.length?v.map(r=>{const y=r.s.t>=6;return `<div class="c"><div class="ring" style="--p:${r.s.t/9*100};--col:${y?'var(--acc)':'var(--mut)'}"><b>${r.s.t}</b></div><div><h3>${esc(r.name)}<span class="pill ${y?'y':'n'}">${y?'Позвать на звонок':'Резерв'}</span></h3><p>${esc(r.launch||'Запуск не указан')}${r.result?' · '+esc(r.result):''}</p><div class="crit"><div>Запуск ${dots(r.s.a)}</div><div>Цифры ${dots(r.s.b)}</div><div>Английский ${dots(r.s.e)}</div></div></div><button class="del" data-i="${r.i}" aria-label="Убрать заявку">×</button></div>`}).join(''):'<div class="empty">Здесь пока пусто</div>';
+ try{localStorage.setItem('gr_rows',JSON.stringify(rows))}catch(e){}
+}
+$('eng').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;eng=+b.dataset.v;for(const x of $('eng').children)x.setAttribute('aria-pressed',x===b)});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;for(const x of $('tabs').children)x.setAttribute('aria-pressed',x===b);draw()});
+$('f').addEventListener('submit',e=>{e.preventDefault();rows.push({name:$('name').value,launch:$('launch').value,result:$('result').value,eng,link:$('link').value});e.target.reset();draw()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('.del');if(b){rows.splice(+b.dataset.i,1);draw()}});
+draw();
+}
+</script>
+</body></html>
